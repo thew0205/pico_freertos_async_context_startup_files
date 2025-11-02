@@ -15,11 +15,11 @@ if(WIN32)
 else()
     set(USERHOME $ENV{HOME})
 endif()
-set(sdkVersion 2.2.0)
+set(sdkVersion 2.1.1)
 set(toolchainVersion 14_2_Rel1)
-set(picotoolVersion 2.2.0)
+set(picotoolVersion 2.1.1)
 set(picoVscode ${USERHOME}/.pico-sdk/cmake/pico-vscode.cmake)
-if(EXISTS ${picoVscode})
+if (EXISTS ${picoVscode})
     include(${picoVscode})
 endif()
 # ====================================================================================
@@ -45,18 +45,37 @@ if(NOT PICO_CYW43_SUPPORTED)
     message("Only building blink_any for non W boards as PICO_CYW43_SUPPORTED is not set")
 endif()
 
+
+set(WIFI_SSID "iaq_wifi")
+set(WIFI_PASSWORD "1234567890")
+
+
+set(TEST_TCP_SERVER_IP "192.168.100.79") # Change this to your TCP server IP
+
 add_executable(blink_any
-    blink_any_freertos.c
+    picow_tcp_client_freertos.c
+)
+target_include_directories(blink_any PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}
+)
+target_compile_definitions(blink_any PRIVATE
+        WIFI_SSID=\"${WIFI_SSID}\"
+        WIFI_PASSWORD=\"${WIFI_PASSWORD}\"
+        # CYW43_NETUTILS
+            TEST_TCP_SERVER_IP=\"${TEST_TCP_SERVER_IP}\"
+
 )
 
 # pull in common dependencies
 target_link_libraries(blink_any pico_stdlib
     # pico_async_context_threadsafe_background
     # pico_async_context_freertos
+    pico_cyw43_arch_lwip_threadsafe_background
     cmsis_core
+    # pico_stdlib
     FreeRTOS-Kernel
     FreeRTOS-Kernel-Heap4
-    pico_cyw43_arch_lwip_sys_freertos
+    # pico_cyw43_arch_lwip_sys_freertos
     # pico_cyw43_arch_none
 
 )
@@ -69,4 +88,6 @@ target_compile_definitions(pico_cyw43_arch_lwip_sys_freertos INTERFACE
 # create map/bin/hex file etc.
 pico_add_extra_outputs(blink_any)
 
+pico_enable_stdio_usb(blink_any 1)
+pico_enable_stdio_uart(blink_any 1)
 # add url via pico_set_program_url
